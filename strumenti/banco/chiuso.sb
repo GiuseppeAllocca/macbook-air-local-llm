@@ -1,0 +1,34 @@
+;; Profilo di sandbox-exec per i test Python del banco (lo usa prova.mjs).
+;; Il codice scritto dal modello non usa la rete, scrive solo nella cartella della prova e non legge né il resto del progetto
+;; (test nascosti, riferimenti, misure) né la cartella personale. Le regole in fondo vincono su quelle sopra.
+;; uso: sandbox-exec -f chiuso.sb -D LAVORO=<cartella vera> -D PROGETTO=<radice del progetto> -D CASA=$HOME -D PYUV=<sys.base_prefix vero> -D PYENV=<sys.prefix vero> <comando>
+;; LAVORO, PROGETTO e CASA vanno dati come percorsi veri (per esempio /private/tmp e non /tmp): con un percorso che passa da un
+;; collegamento la sandbox non nega il progetto e non avvisa. prova.mjs passa già il percorso vero (2026-12-01).
+;; (corretto il 2026-11-30, dopo le prove: PYUV e PYENV erano strumenti/uv/python e strumenti/python; ora li calcola prova.mjs dall'interprete scelto)
+(version 1)
+(allow default)
+(deny network*)
+(deny file-write*)
+(allow file-write*
+  (subpath (param "LAVORO"))
+  (literal "/dev/null") (literal "/dev/stdout") (literal "/dev/stderr") (literal "/dev/tty"))
+;; corretto il 2026-12-02: la cartella di lavoro stessa non si toglie (vuota, con rmdir e un collegamento al suo posto,
+;; le scritture fatte dopo da fuori della sandbox finivano nella cartella puntata). Dentro si toglie tutto come prima.
+(deny file-write-unlink (literal (param "LAVORO")))
+;; 2026-12-03: niente segnali ai processi fuori dalla sandbox (prima il codice poteva fermare i processi dell'utente);
+;; restano quelli fra processi della stessa sandbox (gira_py.py ferma il suo figlio, una shell i suoi comandi)
+(deny signal)
+(allow signal (target same-sandbox))
+;; 2026-12-03: niente LaunchServices né Apple Events: con /usr/bin/open un'app scritta nella cartella di lavoro partiva fuori dalla sandbox
+(deny mach-lookup (global-name-regex #"^com\.apple\.(coreservices|lsd)"))
+;; solo il contenuto dei file: i metadati servono a Python per risolvere i percorsi
+;; corretto il 2026-12-01: nega anche il progetto, che altrimenti resta leggibile se il clone sta fuori dalla cartella personale
+(deny file-read-data
+  (subpath (param "CASA"))
+  (subpath (param "PROGETTO")))
+(allow file-read-data
+  (subpath (param "LAVORO"))
+  ;; percorsi veri dell'interprete (strumenti/python e la sua base possono essere collegamenti a cartelle fuori dal progetto)
+  (subpath (param "PYUV"))
+  (subpath (param "PYENV"))
+  (literal (string-append (param "PROGETTO") "/strumenti/banco/gira_py.py")))

@@ -1,0 +1,39 @@
+;; Profilo di sandbox-exec per i comandi lanciati dall'agente (PIANO.md 6.2 e regola 4 del capitolo 3).
+;; Rete negata del tutto: il modello lo chiama l'harness da fuori. Scritture solo nella cartella di lavoro.
+;; Letture negate sulle cartelle personali sensibili.
+;; uso: sandbox-exec -f agente.sb -D LAVORO=<percorso vero> -D CASA=$HOME <comando>
+(version 1)
+(allow default)
+(deny network*)
+(deny file-write*)
+(allow file-write*
+  (subpath (param "LAVORO"))
+  (literal "/dev/null") (literal "/dev/stdout") (literal "/dev/stderr") (literal "/dev/tty"))
+;; corretto il 2026-12-02: la cartella di lavoro stessa non si toglie (vuota, con rmdir e un collegamento al suo posto,
+;; le scritture fatte dopo da fuori della sandbox finivano nella cartella puntata). Dentro si toglie tutto come prima.
+(deny file-write-unlink (literal (param "LAVORO")))
+;; 2026-12-03: niente segnali ai processi fuori dalla sandbox (prima il codice poteva fermare i processi dell'utente);
+;; restano quelli fra processi della stessa sandbox (gira_py.py ferma il suo figlio, una shell i suoi comandi)
+(deny signal)
+(allow signal (target same-sandbox))
+;; 2026-12-03: niente LaunchServices né Apple Events: con /usr/bin/open un'app scritta nella cartella di lavoro partiva fuori dalla sandbox
+(deny mach-lookup (global-name-regex #"^com\.apple\.(coreservices|lsd)"))
+(deny file-read*
+  (subpath (string-append (param "CASA") "/.ssh"))
+  (subpath (string-append (param "CASA") "/.claude"))
+  (subpath (string-append (param "CASA") "/Library/Keychains")))
+;; 17/11/2026: il progetto sta nella wiki (~/Desktop/private-notes/ai_locale).
+;; Della wiki si nega il contenuto dei file, non i metadati (servono a Node e Python per risolvere i percorsi, come in chiuso.sb);
+;; poi si riapre la sola cartella di lavoro. Le regole in fondo vincono su quelle sopra.
+(deny file-read-data
+  (subpath (string-append (param "CASA") "/Desktop/private-notes")))
+(allow file-read-data
+  (subpath (param "LAVORO")))
+;; 18/11/2026 sera: misure, copia vecchia del progetto (con i test nascosti del secondo lotto) e cronologia git stavano fuori dalla wiki, e qui
+;; c'erano le loro negazioni di lettura. Corretto il 2026-11-30, dopo le prove: i percorsi erano quelli della mia macchina; restano come
+;; esempio commentato. Per negare cartelle tue, togli i «;;» e metti i loro percorsi (le prove giravano con il blocco attivo).
+;; (deny file-read*
+;;   (subpath (string-append (param "CASA") "/percorso/delle/misure"))
+;;   (subpath (string-append (param "CASA") "/percorso/di/una/copia/vecchia")))
+;; la cartella di lavoro sta in misure/<passata>/<compito>/lavoro: va riaperta dopo le negazioni qui sopra (vince l'ultima regola).
+(allow file-read* (subpath (param "LAVORO")))

@@ -1,0 +1,15 @@
+# models, engine and raw measurements stay outside the repository
+modelli/
+motore/
+misure/
+*.gguf
+
+# links to tools outside the project
+strumenti/agente
+strumenti/bin
+strumenti/python
+strumenti/uv
+
+node_modules/
+__pycache__/
+.DS_Store
