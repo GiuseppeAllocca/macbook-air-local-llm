@@ -4,7 +4,7 @@ Code and commands behind my 12-day test of a local model on a 24 GB MacBook Air,
 
 **Status:** a finished personal experiment, not maintained.
 
-This repository goes with my article with the same title [link to the article: coming soon]. From November 10 to 21, 2026, I tested whether an open-source model running on a fanless M5 MacBook Air with 24 GB of memory could take work off Claude Code, and I measured where my Claude Code usage really goes.
+This repository goes with my article with the same title, [published on Medium](https://medium.com/@giuseppe.allo04/can-a-local-model-on-a-24-gb-macbook-air-take-work-off-claude-code-07ac40fd297a). From November 10 to 21, 2026, I tested whether an open-source model running on a fanless M5 MacBook Air with 24 GB of memory could take work off Claude Code, and I measured where my Claude Code usage really goes.
 
 ## Contents
 
