@@ -1,5 +1,5 @@
 {
-  "name": "local-model-macbook-air",
+  "name": "macbook-air-local-llm",
   "private": true,
   "type": "module",
   "description": "Scripts of an experiment with a local model on a 24 GB MacBook Air. No dependencies.",
