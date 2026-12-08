@@ -113,7 +113,7 @@ What you can do is read the code, run the self-tests, and run the benchmark and 
 
 ## About the sandbox
 
-The code written by the model runs on your Mac, so I limited what it can do. The Python tests, my agent and the Qwen Code and little-coder adapters run inside a macOS sandbox (`sandbox-exec`, with the profiles in this repository), and the TypeScript tests run with Node's permission model (`node --permission`). This is what I used in my runs, and in the 30,490 files they saved no code written by the model tried to get out. The sandbox is meant to stop a model's mistakes, not a model that tries on purpose to get around it. External reviews found ways to do that, and there are probably others. It does not protect the score either, and Apple marks `sandbox-exec` as deprecated. I give no guarantee, so if you run this code with a model, especially one you do not know, use a separate macOS user or a virtual machine.
+The code written by the model runs on your Mac, so I limited what it can do. The Python tests, my agent and the Qwen Code and little-coder adapters run inside a macOS sandbox (`sandbox-exec`, with the profiles in this repository), and the TypeScript tests run with Node's permission model (`node --permission`). This is what I used in my runs, and a scan of the 30,490 files they saved found no code written by the model that created links, opened apps or sent signals. The sandbox is meant to stop a model's mistakes, not a model that tries on purpose to get around it. External reviews by Gemini, another AI, found ways to do that, and there are probably others. It does not protect the score either, and Apple marks `sandbox-exec` as deprecated. I give no guarantee, so if you run this code with a model, especially one you do not know, use a separate macOS user or a virtual machine.
 
 ## If you have the same Mac as me
 
@@ -143,7 +143,7 @@ llama-server -m modelli/Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf \
 ```
 
 - `--host 127.0.0.1` keeps the server reachable only from the Mac itself.
-- `--cache-type-k q8_0 --cache-type-v q8_0` stores the attention cache (the KV cache) at 8 bits instead of 16, which halves it. Both models are hybrids in which only some layers use attention; the state of the other layers is not affected by these options.
+- `--cache-type-k q8_0 --cache-type-v q8_0` stores the attention cache (the KV cache) at 8 bits instead of 16, which roughly halves it. Both models are hybrids in which only some layers use attention; the state of the other layers is not affected by these options.
 - `--cache-ram 0 --ctx-checkpoints 4` limit the caches that `llama-server` uses to reuse prompts it has already read; by default they can reach 8 GB, and they were the most insidious cause of memory pressure.
 - `--reasoning-budget 1000` caps the tokens the model can spend reasoning before it answers.
 
@@ -234,11 +234,11 @@ My profile for little-coder sets temperature 0, a reasoning budget of 1,000 toke
 
 The article lists them in full; in short: with 60 tasks only large differences can be seen; each configuration was run only once, and times change a lot from one day to the next; the tasks were written with Codex and checked only by the project's own validation, without comparison with a public benchmark; prompts and tasks are in Italian, which may change the results of a model; and in the first evaluation the sandbox was less locked down than in the later runs.
 
-The support scripts also have limits, found by an external review on December 1 and checked by me, that I have not fixed because the experiment is concluded: `delega.mjs` runs the verification command outside the sandbox, and when the answer is NO the output file keeps the last attempt; `quota-finestra.py` needs an absolute path for `--radice`; `sceglie-27b.sh` expects the benchmark variables of the cascade command (`BANCO=1` and the others) to be exported by whoever launches it, as my night queue did.
+The support scripts also have limits, found by Gemini in an external review on December 1 and checked by me, that I have not fixed because the experiment is concluded: `delega.mjs` runs the verification command outside the sandbox, and when the answer is NO the output file keeps the last attempt; `quota-finestra.py` needs an absolute path for `--radice`; `sceglie-27b.sh` expects the benchmark variables of the cascade command (`BANCO=1` and the others) to be exported by whoever launches it, as my night queue did.
 
 ## Changes after the runs
 
-The numbers in the article come from the code as it was during the runs (November 14–23, 2026). Cleaning the repository on November 30 changed the following; changes to code behaviour are marked near the changed code with a comment «corretto il 2026-11-30, dopo le prove» (one comment can cover several lines of the same fix); comment-only edits, the inside of the self-tests, new files and file permissions are not marked one by one.
+The numbers in the article come from the code as it was during the runs (November 14–23, 2026, runs and usage measurement). Cleaning the repository on November 30 changed the following; changes to code behaviour are marked near the changed code with a comment «corretto il 2026-11-30, dopo le prove» (one comment can cover several lines of the same fix); comment-only edits, the inside of the self-tests, new files and file permissions are not marked one by one.
 
 - **Claude usage scripts** (`quota-finestra.py`, `quota.py`): (1) `quota-finestra.py` now finds `quota.py` in the same folder; (2) the output tokens of a call are the maximum over its log lines, not the first line; (3) the text passed to `Write` and `Edit` is counted once per `tool_use.id` across all session files, so resumed sessions no longer count it twice. On the logs still present on November 30 (9 sessions in the original window, against 19 when the article's numbers were measured) the share of `Write` + `Edit` drops by 0.00–0.08 points; the original 19-session measurement can no longer be re-run, because the logs have changed. New options: `--cpt` (characters per token, also passed to `quota.py`) and `--marcatori` (project markers).
 - **Test judge** (`banco/gira_py.py`, `banco/prova.mjs`): a solution now passes only if at least one test ran and none failed. Before, an exit code of 0 was enough, so a solution calling `sys.exit(0)`, `os._exit(0)` or `process.exit(0)` when imported would have passed without running any test. A scan of the saved results found no such case: no published result changes. Known limit: the solution runs in the same process as the tests, so a solution that prints a fake «Ran 3 tests / OK» and then exits with 0 would still pass. The sandbox does not protect the score; see [About the sandbox](#about-the-sandbox).
@@ -258,7 +258,7 @@ Questions and corrections are welcome as issues; I do not plan to develop the pr
 
 ## How this was made
 
-I used AI throughout this project. Claude, in Claude Code, wrote the code and the scripts in this repository from my instructions, ran the tests, also at night, and prepared the reports, which I read and checked. Codex wrote the 240 tasks with their tests and their wrong solutions. Claude also helped me write this README. The questions, the decisions and the criteria for reading the results are mine.
+I used AI throughout this project. Claude, in Claude Code, wrote the code and the scripts in this repository from my instructions, ran the tests, including overnight, and prepared the reports, which I read and checked. Codex wrote the 240 tasks with their tests and their wrong solutions, and proposed one of the agent variants. The external reviews mentioned in this README were done by Gemini, another AI, which reviewed the code and this README several times. Claude also helped me write this README. The questions, the decisions and the criteria for reading the results are mine.
 
 ## License
 
